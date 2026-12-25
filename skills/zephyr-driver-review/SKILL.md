@@ -2,11 +2,9 @@
 name: zephyr-driver-review
 description: >-
   Multi-agent upstream review for Zephyr driver, SoC, devicetree, binding, and
-  board commit series. Dispatches parallel specialist auditors with peer-driver
-  comparison, optional reference-code/TRM verification, standalone compliance
-  checks, prose tightening, and incremental re-review after fixes. Use when
-  reviewing Zephyr driver commits or PRs, comparing against in-tree peer
-  drivers or a Linux/vendor reference, or re-checking fixes on a branch.
+  board commit series. Use when reviewing Zephyr driver/BSP commits or PRs
+  against in-tree peer drivers or a Linux/vendor reference/TRM, tightening
+  prose and compliance, or running an incremental re-review after fixes.
 ---
 
 Review a Zephyr driver/SoC/board commit series to upstream maintainer standards
@@ -30,32 +28,23 @@ empirical cross-checking before reporting.
 1. Resolve the base revision (`upstream/main`, merge-base, or user-specified SHA)
    and list all commits in `<base>..HEAD` with `git log --stat`. Confirm the
    range is non-empty and check `git status -sb`.
-2. Classify touched files into surfaces:
-   - **C / Kconfig / CMake**: `drivers/`, `soc/`, `subsys/`, `include/` (non-dt-bindings).
-   - **DT / Bindings / Board / Docs**: `dts/`, `include/zephyr/dt-bindings/`, `boards/`, `MAINTAINERS.yml`.
-   - **External reference** *(conditional)*: only when the user names a reference
-     directory (e.g., `../reference/linux`) or datasheet/TRM. If it lives outside
-     the workspace, inspect directory layout once with user-approved access and
-     have subagents read reference files directly via `read_file`.
+2. Identify which review surfaces are active (C/Kconfig/CMake,
+   DT/Bindings/Board/Docs, and—only when the user names a reference repo or
+   TRM—External reference). If an external reference lives outside the
+   workspace, inspect its directory layout once with user-approved access and
+   have subagents read reference files directly via `read_file`.
 
-*Done when*: base SHA, commit SHAs, file-to-surface map, and 3–5 in-tree peer
+*Done when*: base SHA, commit SHAs, active surfaces, and 3–5 in-tree peer
 drivers in the same subsystem/arch are identified.
 
 ### 2. Dispatch Parallel Specialist Subagents
 
 Read [`references/agents.md`](references/agents.md) and
 [`references/driver-knowledge.md`](references/driver-knowledge.md), then launch
-fresh, read-only subagents in parallel—one per active surface:
-
-1. **Compliance, Commits & Prose Auditor** (always).
-2. **API, C/MISRA & Peer Driver Auditor** (when C/H/Kconfig/CMake files change).
-3. **DT, Bindings & File Standards Auditor** (when DT/bindings/headers/boards/MAINTAINERS change).
-4. **Reference Hardware & Provenance Auditor** (only when an external reference
-   is provided).
-
-If the user asks for a focused second pass (e.g., interface/MISRA, binding
-schema, or prose tightening), dispatch only the requested auditors on fresh
-contexts so prior assumptions do not carry over.
+fresh, read-only subagents in parallel for every matching auditor in
+`references/agents.md`. For a focused second pass (e.g., interface/MISRA,
+binding schema, or prose tightening), dispatch only the requested auditors on
+fresh contexts so prior assumptions do not carry over.
 
 *Done when*: every dispatched subagent has returned severity-graded findings
 with exact `file:line` references and peer or schema evidence.
@@ -64,13 +53,10 @@ with exact `file:line` references and peer or schema evidence.
 
 Do not forward unverified subagent claims. Before writing the report:
 
-1. Run the standalone checks in [`references/checks.md`](references/checks.md)
-   against current `HEAD` (`checkpatch.pl` per commit, `dts-linter`,
-   `cpp`+`dtc`+`edtlib`, `kconfig_style.py`, `clang-format` on new/touched hunks,
-   ASCII and external-reference scan).
+1. Run all applicable standalone checks in [`references/checks.md`](references/checks.md)
+   against current `HEAD`.
 2. Re-read live lines for every **Critical** and **Major** finding and verify
-   against Zephyr's actual tooling (`edtlib.py`, `gen_defines.py`,
-   `check_compliance.py`) to eliminate false positives.
+   against Zephyr's actual tooling to eliminate false positives.
 3. Deduplicate overlapping findings across subagents and note any finding
    independently confirmed by multiple auditors.
 

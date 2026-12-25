@@ -37,10 +37,11 @@ npx --prefix scripts/ci --no dts-linter -- --format --diagnostics \
   --file <board.dts> --file <board-pinctrl.dtsi> --file <soc.dtsi> --file <soc-pinctrl.dtsi>
 ```
 
-## 4. Binding Schema, `dtc`, and `edtlib.EDT` Resolution
+## 4. Binding Schema, `dtc`, `gen_edt`, and `gen_defines`
 
-Validates YAML bindings (including merged `examples:`, `min-len:`, `max:`),
-preprocessor macros in `dt-bindings/`, `dtc` compilation, and full EDT parsing:
+Validates YAML bindings (merged `examples:`, bounds, `target-compatibles:`),
+preprocessor macros in `dt-bindings/`, `dtc` compilation, vendor prefixes,
+strict `edtlib` resolution (`--edtlib-Werror`), and C macro codegen:
 
 ```bash
 python3 - <<'EOF'
@@ -67,7 +68,6 @@ with tempfile.TemporaryDirectory() as d:
         "<board-dts>", "-o", dts_pre,
     ])
     subprocess.check_call(["dtc", "-O", "dtb", "-o", dtb, dts_pre])
-    edt = edtlib.EDT(dts_pre, ["dts/bindings"], warn_reg_unit_address_mismatch=True)
     subprocess.check_call([
         sys.executable, "scripts/dts/gen_edt.py",
         "--dts", dts_pre, "--dtc-flags", "", "--dts-out", dts_out,
@@ -126,5 +126,5 @@ If `west` and compliance Python dependencies are available:
 
 ```bash
 ./scripts/ci/check_compliance.py --parallel -c <base>..HEAD
-west build -b <board> samples/hello_world -d /tmp/zephyr-review-build
+west build -b <board> samples/hello_world -d build
 ```

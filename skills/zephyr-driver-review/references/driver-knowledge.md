@@ -37,15 +37,13 @@ idiom); append new lessons under the matching section after future driver PRs.
 - **Vendor-Specific API Placement Policy (`doc/develop/api/vendor_interfaces_policy.rst`)**:
   Do not expose arbitrary vendor helper APIs under public `include/zephyr/`
   without justification. For a separate hardware interrupt-router IP block
-  (independent MMIO/DT `interrupt-controller` node, such as STM32 EXTI/GPIO
-  INTC, Renesas RZ TINT, NXP PINT/SIUL2 EIRQ, or Meson `gpio_intc`), splitting
-  the driver under `drivers/interrupt_controller/` with a header in
+  (independent MMIO/DT `interrupt-controller` node, e.g., STM32 EXTI or Renesas
+  RZ TINT), splitting the driver under `drivers/interrupt_controller/` with a
+  clean header (`extern "C"`, minimal coupling to `gpio.h`) in
   `include/zephyr/drivers/interrupt_controller/` (or `soc/<vendor>/include/` if
-  strictly SoC-private) is established upstream practice; prefer keeping its
-  header clean (`extern "C"`, minimal coupling to `gpio.h`). By contrast, an
-  internal helper sharing the same GPIO register block belongs inside
-  `drivers/gpio/` with a private `drivers/gpio/<drv>_*.h` header (cf.
-  `gpio_xlnx_ps.h`, `gpio_renesas_rza2m.c`).
+  SoC-private) is established upstream practice. An internal helper sharing the
+  same GPIO register block belongs inside `drivers/gpio/` with a private header
+  (e.g., `gpio_xlnx_ps.h`).
 - **Optional DT phandles & readiness errors**: Always guard optional DT
   phandles with `DT_NODE_HAS_PROP(...)` before expanding `DT_PHANDLE(...)`.
   Distinguish `dev == NULL` (not wired in DT → `-ENOTSUP`, or `0` on disable)
@@ -63,10 +61,9 @@ idiom); append new lessons under the matching section after future driver PRs.
   architectures (ARM64, x86, RISC-V MMU). Use `DEVICE_MMIO_*` for single/named
   device regions or `device_map()` into `mm_reg_t` for device-less `SYS_INIT`
   controllers (works under both `CONFIG_MMU=y` and `CONFIG_MMU=n`).
-- **Avoid monolithic `reg` windows**: Do not collapse disjoint register blocks
-  into one contiguous `reg` range if the gaps contain unrelated peripherals
-  (e.g., Ethernet glue or GPIO direction/data registers). Split into named
-  sub-regions (`reg` + `reg-names`) and `BUILD_ASSERT` each block's minimum size.
+- **Avoid monolithic `reg` windows**: Split disjoint register blocks whose gaps
+  contain unrelated peripherals into named sub-regions (`reg` + `reg-names`) and
+  `BUILD_ASSERT` each block's minimum size.
 - **Early init priority safety**: When a provider initializes via
   `SYS_INIT(..., PRE_KERNEL_1, 0)`, consumers in `PRE_KERNEL_1` should assert
   `CONFIG_<SUBSYS>_INIT_PRIORITY > 0` when the provider is used, and the
@@ -153,11 +150,10 @@ idiom); append new lessons under the matching section after future driver PRs.
   - Place controller nodes directly inside `/soc` in ascending unit-address
     order, and put `#include "<soc>-pinctrl.dtsi"` at the bottom of the SoC
     `.dtsi` extending `&controller`.
-  - Per `doc/hardware/pinctrl/index.rst`, do not hand-maintain hundreds of
-    single-pin wrappers or individual GPIO-mode states in SoC `*-pinctrl.dtsi`;
-    keep only genuinely reusable multi-pin states with consistent signal grouping
-    (e.g., separating `CLK` into `group2` across SD/MMC/SDIO, consistent SPI CS
-    handling).
+  - Per `doc/hardware/pinctrl/index.rst`, keep only genuinely reusable multi-pin
+    states in SoC `*-pinctrl.dtsi` with consistent signal grouping (avoid
+    hand-maintaining hundreds of single-pin wrappers or individual GPIO-mode
+    states).
 
 ## 5. Reference Porting, Provenance & Tree-Native Prose
 
