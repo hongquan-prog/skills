@@ -34,6 +34,14 @@ idiom); append new lessons under the matching section after future driver PRs.
     the provider's `default y` enable it) and guard with
     `BUILD_ASSERT(IS_ENABLED(CONFIG_PINCTRL_<VENDOR>))`; avoid `select`ing a
     user-visible driver symbol that has `depends on` (`doc/build/kconfig/tips.rst`).
+  - Enable core SoC providers (such as `CLOCK_CONTROL`) via `configdefault` in
+    `soc/.../Kconfig.defconfig` rather than relying on transitive selection by
+    optional peripherals (e.g., `SERIAL`), and never override a global kernel
+    Kconfig `choice` (such as `CPU_LOAD_BACKEND`) from a SoC `Kconfig.defconfig`
+    to work around a generic kernel bug.
+- **No console logging during early console init**: Console UART init and early
+  clock/pinctrl enable paths it calls must propagate errors rather than logging
+  through the console being initialized.
 - **Vendor-Specific API Placement Policy (`doc/develop/api/vendor_interfaces_policy.rst`)**:
   Do not expose arbitrary vendor helper APIs under public `include/zephyr/`
   without justification. For a separate hardware interrupt-router IP block
@@ -61,9 +69,14 @@ idiom); append new lessons under the matching section after future driver PRs.
   architectures (ARM64, x86, RISC-V MMU). Use `DEVICE_MMIO_*` for single/named
   device regions or `device_map()` into `mm_reg_t` for device-less `SYS_INIT`
   controllers (works under both `CONFIG_MMU=y` and `CONFIG_MMU=n`).
-- **Avoid monolithic `reg` windows**: Split disjoint register blocks whose gaps
-  contain unrelated peripherals into named sub-regions (`reg` + `reg-names`) and
-  `BUILD_ASSERT` each block's minimum size.
+- **Avoid monolithic `reg` windows; use `syscon` for shared register banks**:
+  Split disjoint register blocks whose gaps contain unrelated peripherals into
+  named sub-regions (`reg` + `reg-names`) and `BUILD_ASSERT` each block's
+  minimum size—or, when multiple controllers share one SoC register bank
+  (e.g., HHI/RTI for clocks, pinctrl, resets, power), model a parent `syscon`
+  node matching upstream DT (`select SYSCON`, `configdefault SYSCON_INIT_PRIORITY`,
+  and `BUILD_ASSERT(CONFIG_SYSCON_INIT_PRIORITY <= CONFIG_<SUBSYS>_INIT_PRIORITY)`)
+  so the bank has one MMIO owner and never collides under `CONFIG_KERNEL_DIRECT_MAP=y`.
 - **Early init priority safety**: When a provider initializes via
   `SYS_INIT(..., PRE_KERNEL_1, 0)`, consumers in `PRE_KERNEL_1` should assert
   `CONFIG_<SUBSYS>_INIT_PRIORITY > 0` when the provider is used, and the
@@ -198,3 +211,35 @@ idiom); append new lessons under the matching section after future driver PRs.
   it in the platform bringup PR or a standalone PR. Always verify every `files:`
   glob matches real files and check whether broad globs (`drivers/*/*vendor*`)
   unintentionally claim pre-existing third-party drivers.
+
+## 7. Test Appropriateness, Scaffolding & Upstream Test Standards
+
+- **Earn its place (`doc/contribute/contributor_expectations.rst` + `AGENTS.md`)**:
+  New functionality, behavior changes, and hardware-agnostic bug fixes earn
+  automated tests of their **public API behavior contracts**. Weigh every
+  submitted test against its size, scaffolding, and coupling to internals that
+  may change. Separate *how you verify* from *what you submit*: white-box
+  harnesses written solely to verify an implementation during development do
+  not belong in the PR.
+- **Reuse existing upstream suites before adding new ones**: First wire new
+  drivers/boards into existing generic suites (`tests/drivers/<subsys>/*_api`,
+  `tests/subsys/*`, `tests/drivers/build_all/`). Benchmark any driver-specific
+  test directory against 3–5 peer drivers in `tests/drivers/<subsys>/`.
+- **Avoid intrusive scaffolding and white-box internal coupling**:
+  - Do not mark an upstream driver `.c` file `HEADER_FILE_ONLY TRUE`,
+    `#include` a driver `.c` file directly, or macro-hijack `sys_read32` /
+    `sys_write32` to reset `static` driver state—refactoring file layout,
+    instance naming, or switching to `syscon_read_reg()` breaks such tests.
+  - Avoid white-box assertions that lock internal implementation details instead
+    of public behavior: synchronous re-entrant API probes inside MMIO hooks to
+    inspect internal spinlock/busy windows, exact register write counts,
+    internal write-order checks, or hardcoded raw register bitmasks.
+- **Test hygiene, isolation, and shared-suite safety**:
+  - Use `tests.yaml` (never legacy `testcase.yaml` / `sample.yaml`).
+  - Ensure tests are order-independent and repeatable (`CONFIG_ZTEST_SHUFFLE=y`,
+    `CONFIG_ZTEST_REPEAT=y`) with no leaked driver/mock state across cases.
+  - Check whether RAM-backed MMIO mocks cause false passes by letting read-only
+    hardware bits (e.g., PLL lock, busy status) stick after writes.
+  - Keep changes to shared test suites (e.g., `test_clock_control.c`) in their
+    own commit and verify they do not regress other platforms' return codes
+    (such as `-EPERM` or `-EALREADY`).

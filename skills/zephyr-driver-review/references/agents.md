@@ -28,3 +28,12 @@ files. Require severity (`Critical`, `Major`, `Minor`, `Nit`), exact
 - **Dispatch**: Only when the user provides a reference repo (e.g., `../reference/linux`) or hardware TRM.
 - **Knowledge sections**: §5 (Reference Porting & Provenance).
 - **Mandatory legwork**: Run a read-only Python script to verify all register addresses/sizes, bank/bit offsets, multi-register overflows, encoding tables, and duplicate signal collisions; inspect reference SPDX headers for GPL-only boundaries.
+
+## 5. Tests & Verification Standards Auditor *(Conditional)*
+- **Dispatch**: When `tests/` or `samples/` files change, or when a PR adds major new functionality or behavior changes (to verify both missing required tests and over-engineered/unnecessary submitted tests).
+- **Owns**: `tests/`, `samples/`, test `CMakeLists.txt`, `tests.yaml`, overlays, mocks/emulators, and testing claims in commit messages.
+- **Knowledge sections**: §7 (Test Appropriateness, Scaffolding & Upstream Test Standards), plus `doc/contribute/contributor_expectations.rst` ("Test the change") and `AGENTS.md` test restraint rules.
+- **Mandatory legwork**:
+  - Inspect 3–5 peer test suites under `tests/drivers/<subsys>/` (or `tests/subsys/`) to compare scope, size, and reuse of existing generic suites.
+  - Audit each added or modified test for: (1) necessity and cost vs. `AGENTS.md` test restraint, (2) intrusive scaffolding or coupling to driver internals (`HEADER_FILE_ONLY`, `#include "*.c"`, macro-hijacked MMIO, `static` state access, white-box re-entrancy/write-count/register-magic assertions), (3) cross-test state leakage under `CONFIG_ZTEST_SHUFFLE` / `CONFIG_ZTEST_REPEAT`, (4) false-positive mocks, and (5) regressions to other platforms when editing shared test suites.
+  - Emit an explicit **Keep / Trim / Drop** recommendation per test suite.

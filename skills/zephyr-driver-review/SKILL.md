@@ -29,10 +29,10 @@ empirical cross-checking before reporting.
    and list all commits in `<base>..HEAD` with `git log --stat`. Confirm the
    range is non-empty and check `git status -sb`.
 2. Identify which review surfaces are active (C/Kconfig/CMake,
-   DT/Bindings/Board/Docs, and—only when the user names a reference repo or
-   TRM—External reference). If an external reference lives outside the
-   workspace, inspect its directory layout once with user-approved access and
-   have subagents read reference files directly via `read_file`.
+   DT/Bindings/Board/Docs, Tests/Samples, and—only when the user names a
+   reference repo or TRM—External reference). If an external reference lives
+   outside the workspace, inspect its directory layout once with user-approved
+   access and have subagents read reference files directly via `read_file`.
 
 *Done when*: base SHA, commit SHAs, active surfaces, and 3–5 in-tree peer
 drivers in the same subsystem/arch are identified.
@@ -68,7 +68,7 @@ Zephyr scripts, and exact tool results (including skipped checks such as
 
 Present findings in this order:
 1. **Verdict & Verification Scope**: counts by severity (`Critical / Major / Minor / Nit`), what tools ran and passed, and explicitly what was not run (e.g., `west build`, full `check_compliance.py`, hardware test).
-2. **Critical & Major Findings**: grouped by dimension (Interface/API, C/MISRA, DT/Bindings, Hardware/Provenance, Commits), each with clickable `file://` links, peer comparison or rule citation, and concrete fix.
+2. **Critical & Major Findings**: grouped by dimension (Interface/API, C/MISRA, DT/Bindings, Tests, Hardware/Provenance, Commits), each with clickable `file://` links, peer comparison or rule citation, and concrete fix.
 3. **Minor & Nit Findings**: concise list, including side-by-side rewrites for verbose/redundant comments, binding descriptions, Kconfig help, docs, and commit messages.
 4. **Peer Driver Comparison Table**: side-by-side matrix against 3–5 in-tree peers.
 5. **Prioritized Action Order**: must-fix upstream blockers vs optional polish.
