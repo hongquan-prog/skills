@@ -1,6 +1,7 @@
 # Standalone Zephyr Verification Commands
 
-Run these checks from the Zephyr repo root during Step 3 and Step 5. They work
+Run these checks from the Zephyr repo root during Step 3 and Step 5. Place all
+build and temporary check outputs under `./build` (never `/tmp`). They work
 even when the full `check_compliance.py` Python venv or `west` SDK is not
 available in the environment. Always report any skipped checks explicitly.
 
@@ -56,7 +57,8 @@ for binding_path in [
     b = edtlib.Binding(binding_path, fname2path)
     print("BINDING OK:", b.compatible, "examples:", len(b.examples or []))
 
-with tempfile.TemporaryDirectory() as d:
+os.makedirs("build", exist_ok=True)
+with tempfile.TemporaryDirectory(dir="build", prefix="review-dts-") as d:
     dts_pre = os.path.join(d, "board.pre.dts")
     dts_out = os.path.join(d, "board.dts")
     dtb = os.path.join(d, "board.dtb")
